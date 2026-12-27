@@ -1,0 +1,8 @@
+# Build caches and local safety copies.
+__pycache__/
+*.backup-*
+.claude/
+
+# The design record: it notes a daily routine and how the sign-in token could be read on a shared
+# address. Delete this line to publish it.
+PLAN-trak.md

@@ -1,0 +1,192 @@
+/* TRAK · LOOK: Shadow Board (md/designs.md, 2026-12-02), picked 2026-12-26.
+ * · Tokens are verbatim from designs.md; light-dark() follows the theme
+ * · The board, the plates and the tape: where text may sit
+ * · A slot: a painted outline, and the tool that hangs on it
+ * · The two layouts: stacked on a phone, side by side from 1200 px
+ *
+ * One meaning for the loudest mark: a dark empty outline is due and not done.
+ */
+:root {
+  color-scheme: light dark;
+  --board: light-dark(#ebe5d6, #1a1916);
+  --hole: light-dark(#d3cab3, #2b2924);   /* peg holes, decorative only */
+  --shadow: light-dark(#2c2a26, #e2d4a0); /* painted outlines, headings */
+  --tool: light-dark(#fbf8f1, #3a362f);
+  --toolink: light-dark(#1c1b18, #f3eee2);
+  --tape: light-dark(#1c1b18, #0b0b0a);
+  --tapeink: light-dark(#f5f2ea, #efe9dc);
+  --red: light-dark(#b3261e, #ff6a5a);
+  --redink: light-dark(#ffffff, #1a1916);
+  /* The routine spring (k 1200, zeta 1) frozen for CSS: 215 ms, no overshoot. */
+  --spring: linear(0, 0.011, 0.039, 0.08, 0.129, 0.183, 0.239, 0.296, 0.352, 0.407, 0.459, 0.509, 0.555, 0.599, 0.639, 0.675, 0.709, 0.74, 0.768, 0.793, 0.816, 0.836, 0.855, 0.871, 0.886, 0.899, 0.911, 0.921, 0.931, 0.939, 0.946, 0.953, 0.958, 0.963, 0.968, 0.972, 0.975, 0.978, 0.981, 0.983, 0.985, 0.987, 0.989, 0.99, 0.992, 0.993, 0.994, 0.994, 1);
+  --move: transform 215ms var(--spring), opacity 215ms var(--spring), box-shadow 215ms var(--spring);
+  --toast-room: calc(96px + env(safe-area-inset-bottom));   /* the last line can always scroll clear of the toast */
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; color: var(--toolink); font: 600 16px/1.45 Archivo, system-ui, sans-serif;
+  background: radial-gradient(circle, var(--hole) 1px, transparent 1.5px) 0 0 / 18px 18px, var(--board);
+  font-variant-numeric: tabular-nums; overflow-x: clip;
+}
+.shell { width: min(86vw, 1700px); margin: 0 auto; }
+main { padding: 8px 0 var(--toast-room); }
+
+/* Text sits only on solid zones, never on the peg holes. */
+h1, h2, .plate { background: var(--board); display: table; padding: 3px 8px; margin: 0; }
+h1, h2 { font-family: "Allerta Stencil", sans-serif; font-weight: 400; line-height: 1; color: var(--shadow); text-transform: uppercase; text-wrap: balance; }
+h1 { font-size: 34px; }
+h2 { font-size: 18px; margin-bottom: 14px; }
+.plate { font-size: 15px; }
+.plate + .plate { margin-top: 6px; }
+.tape { display: inline-block; padding: 2px 8px; background: var(--tape); color: var(--tapeink); font-size: 13px; letter-spacing: .04em; }
+.tag { display: inline-block; padding: 2px 8px 2px 16px; background: var(--red); color: var(--redink); font-size: 13px; clip-path: polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%); }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 24px 0 20px; }
+.top nav { display: flex; gap: 14px; margin-left: auto; }
+
+/* A tool: a light fill, a 2 px painted margin and a 4 px hard offset outline. */
+.tool {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 8px 14px;
+  font: inherit; color: var(--toolink); background: var(--tool); text-decoration: none; cursor: pointer;
+  border: 0; border-radius: 6px; box-shadow: 4px 4px 0 0 var(--shadow), 0 0 0 2px var(--shadow); transition: var(--move);
+}
+.tool:disabled { background: var(--board); color: var(--toolink); box-shadow: 0 0 0 2px var(--hole); cursor: default; transform: none; }
+.tool:hover { transform: translate(-1px, -1px); }
+.tool:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 0 var(--shadow), 0 0 0 2px var(--shadow); }
+/* The current choice stays pushed in: sunk 3 px, with no offset left. */
+.tool[aria-current], .tool[aria-pressed="true"], .tool:has(:checked) { background: var(--shadow); color: var(--board); transform: translate(3px, 3px); box-shadow: 0 0 0 2px var(--shadow); }
+:focus-visible, .pick:has(:focus-visible) { outline: 3px solid var(--red); outline-offset: 4px; }
+
+/* A slot: the button is the painted outline; .hang is the tool that covers it when done.
+   Pressing pushes the tool flat into the outline; letting go settles it 4 px proud. */
+.slot {
+  position: relative; display: block; width: 100%; min-height: 44px; padding: 0; border: 0; border-radius: 6px;
+  font: inherit; text-align: left; color: var(--board); background: var(--shadow); cursor: pointer;
+}
+.slot .face { position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 8px; min-height: 100%; padding: 12px; }
+.slot .hang {
+  position: absolute; inset: 0; border-radius: inherit; background: var(--tool); color: var(--toolink);
+  box-shadow: 0 0 0 2px var(--shadow); opacity: 0; transform: translate(-10px, -10px); transition: var(--move);
+}
+.slot[aria-pressed="true"] .hang { opacity: 1; transform: translate(-4px, -4px); }
+.slot:active .hang { opacity: 1; transform: none; }
+/* Part of the target reached: the tool covers that share, from the left. */
+.slot .part { display: none; position: absolute; inset: 0 auto 0 0; width: calc(var(--share, 0) * 100%); border-radius: inherit; background: var(--tool); box-shadow: 0 0 0 2px var(--shadow); }
+.slot[data-part] .part { display: block; }
+.slot[data-part] .face:not(.hang) > * { background: var(--tape); color: var(--tapeink); padding: 2px 8px; }
+.slot b { font-size: 18px; overflow-wrap: anywhere; }
+/* A very long name: three lines on a tile, the whole of it in Setup and read aloud. */
+#today .slot b, #week .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.slot small { font-size: 14px; }
+
+#today { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
+#today .slot, #today .face { min-height: 108px; }
+
+#today-view { display: grid; gap: 34px; }
+#week { margin: 0; padding: 0; list-style: none; display: grid; gap: 16px; }
+.row { display: grid; grid-template: "name score" auto "days days" auto / fit-content(50%) 1fr; gap: 6px 12px; align-items: center; }
+.row .name { grid-area: name; }
+.row .score { grid-area: score; justify-content: flex-end; }
+.count { font-size: 17px; }
+.head { margin: 0 0 14px; min-height: 48px; }
+.head h2 { margin: 0; }
+#h-week { min-width: 230px; }   /* "Week of Mon 14 Dec": Earlier must not move when you tap it */
+#gap { margin: 0; }
+#met-box { margin-top: 28px; }
+.row .days { grid-area: days; display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); gap: 2px; }
+.row .days > span { text-align: center; background: var(--board); font-size: 13px; }
+/* Week slots are 44 px targets drawn smaller: the clear border is the hit slop. */
+.row .slot { height: 100%; min-height: 48px; border: 4px solid transparent; background: var(--board) padding-box; color: var(--toolink); }
+.row .slot .face { align-items: center; justify-content: center; padding: 0; height: 100%; }
+.row .slot b { font-size: 15px; }
+.row .slot small { display: none; }   /* "added later" also stands in the count; the slot says it where there is room */
+.row .slot:is([data-state="open"], [data-state="missed"], [data-state="done"]) { background-color: var(--shadow); color: var(--board); }
+.row .slot[aria-pressed="true"] .hang { transform: translate(-3px, -3px); }
+.row .slot[data-state="unread"] .face { border: 2px dashed var(--shadow); border-radius: inherit; }
+.row .slot:disabled { cursor: default; }
+
+.tapes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; padding: 0; list-style: none; }
+/* The undo toast: a red tag with a tool on it (designs.md, Shadow Board). */
+#toast {
+  position: fixed; z-index: 1; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); translate: -50% 0; width: max-content; max-width: calc(100vw - 32px);
+  display: flex; align-items: center; gap: 16px; padding: 10px 16px 12px 28px; background: var(--red); color: var(--redink);
+  clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 50%);
+}
+#toast .tool { flex: none; }
+#toast .tool:focus-visible { outline-color: var(--redink); outline-offset: 2px; }
+#banner { background: var(--red); color: var(--redink); padding: 12px 14px; margin: 0 0 18px; }
+
+fieldset { border: 0; margin: 0 0 32px; padding: 0; }
+#cloud { margin: 0 0 32px; padding: 0; list-style: none; }
+#cloud-none { margin-bottom: 32px; }
+.name { overflow-wrap: anywhere; }
+
+#offers, #habits, #removed, #damaged { margin: 0; padding: 0; list-style: none; display: grid; gap: 22px; }
+#offers { margin: 14px 0 24px; }
+#offers .line { margin: 0 0 6px; }
+#offers > li { padding: 18px; background: var(--board); border: 2px solid var(--shadow); border-radius: 6px; }
+#offers .form { padding: 16px 0 0; border: 0; }
+#habits { margin: 18px 0 26px; }
+#habits .name { font-size: 18px; }
+#habits .line { margin: 10px 0 0 8px; }
+#removed-box { margin-top: 40px; }
+#removed .line { margin: 0; }
+#setup { display: grid; gap: 40px; }
+
+/* A tool with a radio or a checkbox in it: the input is clear and covers the tool, so it takes the tap and the keys. */
+.pick { position: relative; }
+.pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.form { margin: 16px 0 6px; padding: 16px; background: var(--board); border: 2px solid var(--shadow); border-radius: 6px; display: grid; gap: 18px; }
+.form fieldset { margin: 0; }
+.form .line { margin: 8px 0 0; }
+.form .line .line { margin: 0; }
+.form .group .plate, .form .field .plate { padding-left: 0; }
+.field { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.field input:is([type="text"], [type="email"], [type="password"]) { flex: 1 1 260px; }
+.field input[type="number"] { width: 92px; }
+.note { border-left: 6px solid var(--red); }
+.line { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 12px; }
+input { font: inherit; min-height: 44px; padding: 8px 10px; background: var(--tool); color: var(--toolink); border: 2px solid var(--shadow); border-radius: 6px; }
+
+@media (min-width: 1200px) {   /* below this, seven 44 px days and the counts do not fit beside Today */
+  #today-view { grid-template-columns: 5fr 7fr; gap: 28px 48px; align-items: start; }
+  #unread, #gap, #reads { grid-column: 1 / -1; }
+  .row { grid-template: "name days score" auto / minmax(110px, 2fr) minmax(320px, 7fr) minmax(120px, 2fr); }
+  #setup { grid-template-columns: 7fr 5fr; gap: 48px; align-items: start; }
+  #offers { grid-template-columns: 1fr 1fr; gap: 24px; }
+  #habits > li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 24px; }
+  #habits > li > :last-child { grid-column: 1 / -1; }
+  #habits .line { margin: 0; }
+  #habits .form .group > .line, #habits .form > .line { margin-top: 8px; }
+  #offer, #none { grid-column: 1 / -1; }
+  .row .score { justify-content: flex-start; }
+  .row.names { align-self: end; }
+}
+/* A tall screen: both boards grow to fill it and end on one line. A short list left the lower half bare. */
+@media (min-width: 1400px) and (min-height: 860px) {
+  #today-view { min-height: calc(100vh - 100px - var(--toast-room)); grid-template-rows: auto auto 1fr auto; row-gap: 0; }
+  #today-view > section { grid-row: 3; align-self: stretch; display: flex; flex-direction: column; }
+  #unread { grid-row: 1; margin-bottom: 24px; }
+  #gap { grid-row: 2; margin-bottom: 24px; }
+  #reads { grid-row: 4; margin-top: 24px; }   /* every row by number: a hidden line must not move the others */
+  #today, #week { flex: 1; }
+  #today { grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(108px, 1fr); max-height: calc(round(up, var(--n) / 2, 1) * 380px); }
+  #today .slot, #today .face { height: 100%; }
+  #today .slot .face { padding: 18px; }
+  #today .slot b { font-size: 24px; }
+  #week { grid-template-rows: auto; grid-auto-rows: minmax(56px, 1fr); max-height: calc(var(--n) * 190px); }
+  .row { align-items: stretch; }
+  .row .name, .row .score { align-self: center; }
+  .row .name { font-size: 18px; }
+  .row .slot .face { gap: 4px; text-align: center; }
+  .row .slot small { display: block; font-size: 12px; line-height: 1.2; }
+}
+@media (max-width: 500px) { .shell { width: calc(100vw - 32px); } #date { order: 3; width: 100%; } }
+
+@supports (corner-shape: squircle) { .tool, .slot { corner-shape: squircle; border-radius: 12px; } .slot .hang, .slot .part { corner-shape: squircle; } }
+@media (prefers-reduced-motion: reduce) { .tool, .slot .hang { transition: none; } }
+.still * { transition: none !important; }
