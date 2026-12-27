@@ -84,9 +84,11 @@ test("every new habit gets its own id, safe to use in a tick's key", () => {
   assert.equal(new Set(ids).size, 1000);
   assert.ok(ids.every(id => /^[a-z0-9]+$/.test(id)));
 });
-test("a habit is described in one line", () => {
-  assert.equal(habits.describe(made()), "Every day · by hand");
-  assert.equal(habits.describe(made({ due: { kind: "days", days: [1, 3, 5] } })), "Mon, Wed, Fri · by hand");
-  assert.equal(habits.describe(made({ due: WEEKLY4, source: "helth" })), "4 a week · Helth");
-  assert.equal(habits.describe(made({ source: "study", target: 25 })), "Every day · Study, 25 min");
+test("a habit is described in words: how often, and who ticks it", () => {
+  assert.equal(habits.often(DAILY), "Every day");
+  assert.equal(habits.often({ kind: "days", days: [1, 3, 5] }), "Mon, Wed, Fri");
+  assert.equal(habits.often(WEEKLY4), "4 a week, on any days");
+  assert.equal(habits.ticker(null, null), "you tick it");
+  assert.equal(habits.ticker("helth", null), "Helth ticks it");
+  assert.equal(habits.ticker("study", 25), "Study ticks it at 25\u00a0min");
 });

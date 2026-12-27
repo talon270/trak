@@ -4,7 +4,7 @@
  * · pause, resume   the days between are not due
  * · remove, bringBack   the ticks stay; the days it was gone count as paused, not as missed
  * · move            the habits whose place in the list changes
- * · describe, load  one line about a habit, one line about the whole list
+ * · often, ticker, load   in words: how often, who ticks it, and what the whole list asks of you
  */
 (function () {
   "use strict";
@@ -39,15 +39,12 @@
     return next.map((h, order) => ({ ...h, order })).filter(h => h.order !== list.find(x => x.id === h.id).order);
   }
 
-  function describe({ source, rules: all }) {
-    const { due, target } = all.at(-1);
-    const often = due.kind === "daily" ? "Every day" : due.kind === "weekly" ? `${due.n} a week` : due.days.map(d => days.NAMES[d - 1]).join(", ");
-    return `${often} · ${source ? SOURCES[source] + (target ? `, ${target} min` : "") : "by hand"}`;
-  }
+  const often = due => due.kind === "daily" ? "Every day" : due.kind === "weekly" ? `${due.n} a week, on any days` : due.days.map(d => days.NAMES[d - 1]).join(", ");
+  const ticker = (source, target) => source ? `${SOURCES[source]} ticks it${target ? ` at ${target}\u00a0min` : ""}` : "you tick it";
   function load(state) {
     const { busiest, weekly } = rules.load(state);
     return `${busiest} ${busiest === 1 ? "is" : "are"} due on your busiest day${weekly ? `, plus ${weekly} a week on any days` : ""}`;
   }
 
-  window.Trak.habits = { SOURCES, create, edit, pause, resume, remove, bringBack, move, describe, load };
+  window.Trak.habits = { SOURCES, create, edit, pause, resume, remove, bringBack, move, often, ticker, load };
 })();

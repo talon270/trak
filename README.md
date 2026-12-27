@@ -60,11 +60,11 @@ opens the page.
 
 | Feature | What you get |
 |---|---|
-| Today | The habits due today. A tap ticks; Undo or Ctrl+Z takes it back for 6 seconds |
-| Week board | Seven days a row. Tick a past day and the count says "added later" |
-| Count | "22 of 30": days done out of days due — the last 30 days, or this week and the 4 before |
+| Today | One disc for each habit. A tap turns it red; Undo or Ctrl+Z takes it back for 6 seconds. One that asks for nothing today lies flat |
+| Five weeks | Under each disc, one dot a day. Tick a past day and it says "added later". Earlier goes back five weeks at a time |
+| Count | "22 of 30 days": done out of due — the last 30 days, or this week and the 4 before |
 | Habits | Daily, set weekdays, or N times a week. Add, edit, reorder, pause, remove, bring back |
-| Auto ticks | Study: at 25 minutes, and you can change that. Wellness Hub: a completed workout. Runs do not count |
+| Auto ticks | Study: at 25 minutes, and you can change that. Until then the disc fills in grey. Wellness Hub: a completed workout. Runs do not count |
 | Gap line | Names the days in the last 7 with nothing ticked by hand |
 | Sync | On open, on focus, on reconnect and 800 ms after a change |
 | Reminder | A calendar file or a Google Calendar link — a closed web page cannot ring |
@@ -73,6 +73,9 @@ opens the page.
 
 ## The things most habit trackers get wrong
 
+**One mark has one meaning.** A round mark is always one day, and red always means that day is done. A warning is a
+bar in the other theme, so it cannot be mistaken for a tick.
+
 **An untick is data.** It is stored as `{ on: false }`. With no entry, the other device cannot tell "unticked"
 from "not heard yet", and brings your tick back.
 
@@ -80,11 +83,11 @@ from "not heard yet", and brings your tick back.
 counts for 31 December. There is no setting for it, because changing the hour later would move old sessions to
 other days.
 
-**A day that could not be read is not a miss.** If Study cannot be read, those days show "?" and leave the
-count, and "1 day not read" stands beside it.
+**A day that could not be read is not a miss.** If Study cannot be read, those days are dashed rings and leave the
+count, and "1 day not read" stands under it.
 
 **Six sessions in one week do not hide two in the next.** At 4 a week, a week counts 4 at most. Weeks of
-4, 3, 6, 4 and 2 so far read "17 of 18".
+4, 3, 6, 4 and 2 so far read "17 of 18 sessions".
 
 **Your tap beats an app, in any order.** A tick has two slots, yours and the app's, and they merge apart. One
 slot with a priority rule fails: tap beats app, untick beats tap and app beats untick form a circle, so the
@@ -114,5 +117,5 @@ is judged by the rule of that day.
 - **The shared store holds about 5 MB.** If it fills, a banner says so and the tick is not drawn as done.
 - **Your password goes to your Supabase project and is kept nowhere.**
 - **There is no "go back to this copy".** A load or a sync merges, and the newer change wins, so neither can undo a newer change. The cloud keeps your last 10 copies in `trak_backups` for you to read by hand.
-- **Raise `CACHE` in `sw.js` when you change a file**, or installed copies keep the old page.
-- **Fonts:** Allerta Stencil and Archivo, under the SIL Open Font License (`OFL.txt`).
+- **Raise `CACHE` in `sw.js` when you change a file**, or installed copies keep the old page. Even then the first open after a release shows the old page, and the next one the new.
+- **Font:** Jost, under the SIL Open Font License (`OFL.txt`).

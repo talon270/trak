@@ -1,11 +1,10 @@
-Allerta Stencil: Copyright (c) 2010 by Matt McInerney.
-Archivo: Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo).
+Jost is embedded in css/fonts.css as a data: URI.
 
-Both fonts are embedded in index.html as data: URIs.
+Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
-https://scripts.sil.org/OFL
+http://scripts.sil.org/OFL
 
 
 -----------------------------------------------------------

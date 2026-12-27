@@ -18,11 +18,10 @@
     e.append(...kids);
     return e;
   }
-  const button = (textContent, onclick, props) => el("button", { type: "button", className: "tool", textContent, onclick, ...props });
+  const button = (textContent, onclick, props) => el("button", { type: "button", className: "btn", textContent, onclick, ...props });
 
   // Make the children match these keys, in this order. Only a child that is out of place moves: a moved one loses its focus.
   function list(parent, keys, make) {
-    parent.style.setProperty("--n", keys.length);   // the tall layout caps its height by it
     for (const c of [...parent.children]) if (!keys.includes(c.dataset.key)) c.remove();
     keys.forEach((key, i) => {
       let e = [...parent.children].find(c => c.dataset.key === key);
@@ -31,7 +30,6 @@
     });
     return [...parent.children];
   }
-  const tapes = (parent, texts) => list(parent, texts, t => el("li", { className: /^\d+ of \d+$/.test(t) ? "tape count" : "tape", textContent: t }));
 
   const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
   const short = day => days.label(day).slice(4);   // "24 Dec"
@@ -88,5 +86,5 @@
     e.preventDefault(); undo();
   });
 
-  const ui = window.Trak.ui = { $, el, button, list, tapes, plural, short, clip, saveFile, say, commit, tell: text => { closeToast(); toast(text); }, render() {}, read() {} };   // app.js supplies render and read
+  const ui = window.Trak.ui = { $, el, button, list, plural, short, clip, saveFile, say, commit, tell: text => { closeToast(); toast(text); }, render() {}, read() {} };   // app.js supplies render and read
 })();

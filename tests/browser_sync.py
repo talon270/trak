@@ -5,7 +5,7 @@ Run: python3 tests/browser_sync.py          (TRAK_SHOTS=folder saves screenshots
 from __future__ import annotations
 
 from browser_sources import again, block, ms, sign_in
-from browser_today import DAILY, habit, on, open_page, slot, tile
+from browser_today import DAILY, bars, disc, dot, habit, on, open_page, says
 from common import SHOTS, check, layout, run_parts
 from fake_supabase import UID, FakeSupabase
 
@@ -40,10 +40,6 @@ def join(page) -> None:
 def offered(page) -> bool:
     """The offer's own state, whichever view is up."""
     return page.evaluate("!document.querySelector('#offer').hidden")
-
-
-def says(page) -> str:
-    return " | ".join(page.locator("#unread li, #reads li").all_text_contents())
 
 
 def ticks(doc: dict) -> set[str]:
@@ -86,17 +82,17 @@ def join_up(browser, http: str) -> None:
     check("and does not while your habits are on the way", not offered(phone) and "Your ticks: syncing" in says(phone), says(phone))
     fake.release()
     run(phone)
-    check("they arrive, none twice", phone.locator("#week li.row:not(.names) .name").all_text_contents() == ["Reading", "Studying", "Workout"], phone.locator("#week .name").all_text_contents())
-    check("with their ticks", on(slot(phone, "reading", "2026-12-25")) and not offered(phone))
+    check("they arrive, none twice", phone.locator("#grids h3").all_text_contents() == ["Reading", "Studying", "Workout"], phone.locator("#grids h3").all_text_contents())
+    check("with their ticks", on(dot(phone, "reading", "2026-12-25")) and not offered(phone))
 
     eager, eerrs = device(browser, http, fake)
     eager.click("#start")
-    check("a device that started before signing in has the four", eager.locator("#today .slot").count() == 4)
+    check("a device that started before signing in has the four", eager.locator("#discs .disc").count() == 4)
     join(eager)
     got = mine(eager)["habits"]
     check("signing in keeps your target, not the starting one", got["study"]["rules"][-1]["target"] == 50, got["study"])
-    check("your first day, so no history is lost", got["reading"]["rules"][0]["from"] == "2026-12-01" and on(slot(eager, "reading", "2026-12-25")), got["reading"])
-    check("and a habit you removed stays removed", got["cat"]["removed"] == "2026-12-10" and tile(eager, "cat").count() == 0, got["cat"])
+    check("your first day, so no history is lost", got["reading"]["rules"][0]["from"] == "2026-12-01" and on(dot(eager, "reading", "2026-12-25")), got["reading"])
+    check("and a habit you removed stays removed", got["cat"]["removed"] == "2026-12-10" and disc(eager, "cat").count() == 0, got["cat"])
     check("the cloud still has your settings", row(fake)["habits"]["study"]["rules"][-1]["target"] == 50 and row(fake)["habits"]["cat"]["removed"] == "2026-12-10")
     check("nothing is ever written to Study's or Helth's tables", all("trak_" in p for _, p in writes(fake)), writes(fake))
     check("no console errors", errs + perrs + eerrs == [], errs + perrs + eerrs)
@@ -109,12 +105,12 @@ def apart(browser, http: str) -> None:
     phone, perrs = device(browser, http, fake)
     join(phone)
 
-    tile(laptop, "reading").click()
+    disc(laptop, "reading").click()
     check("a tap is not sent at once", "reading|2026-12-26" not in ticks(row(fake)))
     seconds(laptop, 1)
     check("it is sent 800 ms later, with nothing else to prompt it", "reading|2026-12-26" in ticks(row(fake)), ticks(row(fake)))
     phone.evaluate("dispatchEvent(new Event('focus'))")
-    phone.wait_for_selector('#today [data-habit="reading"][aria-pressed="true"]')
+    phone.wait_for_selector('#discs [data-habit="reading"][aria-pressed="true"]')
     check("coming back to the phone shows it", True)
 
     fake.log.clear()
@@ -126,9 +122,9 @@ def apart(browser, http: str) -> None:
     for page in (laptop, phone):
         page.clock.fast_forward(72 * 3600 * 1000)
         page.wait_for_timeout(250)
-    tile(laptop, "cat").click()
-    slot(laptop, "reading", "2026-12-28").click()
-    tile(phone, "reading").click()
+    disc(laptop, "cat").click()
+    dot(laptop, "reading", "2026-12-28").click()
+    disc(phone, "reading").click()
     seconds(laptop, 1)
     run(laptop)
     check("offline: saved here, and how many wait", "Offline. Saved on this device, 2 changes to send" in says(laptop), says(laptop))
@@ -146,9 +142,9 @@ def apart(browser, http: str) -> None:
         found["rev"] += 1
 
     fake.before_write = other
-    tile(laptop, "workout").click()
+    disc(laptop, "workout").click()
     run(laptop)
-    check("a race keeps both changes", {"workout|2026-12-28", "workout|2026-12-29"} <= ticks(row(fake)) and on(slot(laptop, "workout", "2026-12-28")), ticks(row(fake)))
+    check("a race keeps both changes", {"workout|2026-12-28", "workout|2026-12-29"} <= ticks(row(fake)) and on(dot(laptop, "workout", "2026-12-28")), ticks(row(fake)))
     check("a backup of the row is kept in the cloud", fake.backups and "reading" in fake.backups[-1]["doc"]["habits"], len(fake.backups))
     left = [e for e in errs + perrs if "Failed to load resource" not in e]
     check("only refused requests reach the console", left == [], left)
@@ -160,26 +156,26 @@ def trouble(browser, http: str) -> None:
     join(page)
 
     fake.end()
-    tile(page, "reading").click()
+    disc(page, "reading").click()
     seconds(page, 1)
     again(page)
     run(page)
-    check("an ended sign-in is said, with what waits", "Not synced since 12:00: sign in again, 1 change to send" in says(page) and page.locator("#unread .tag").count() == 1, says(page))
-    check("and the tick is kept", on(tile(page, "reading")))
-    page.locator("#unread").get_by_role("link", name="Sign in again").click()
-    check("the button leads to the form", page.get_by_label("Password").is_visible())
+    check("an ended sign-in is said, with what waits", "Not synced since 12:00: the sign-in has ended, 1 change to send" in says(page) and bars(page).count() == 1, says(page))
+    check("and the tick is kept", on(disc(page, "reading")))
+    bars(page).get_by_role("button", name="Sign in again").click()
+    check("the button leads to the form, at the password", page.get_by_label("Password").is_visible() and page.evaluate("document.activeElement.type") == "password", page.evaluate("document.activeElement.outerHTML"))
     join(page)
-    check("after signing in, it is sent", "reading|2026-12-26" in ticks(row(fake)) and page.locator("#unread .tag").count() == 0, says(page))
+    check("after signing in, it is sent", "reading|2026-12-26" in ticks(row(fake)) and bars(page).count() == 0, says(page))
 
     newer = {"v": 2, "habits": {}, "ticks": {}, "settings": {"at": 0}, "new": True}
     fake.rows["trak_state"] = {"doc": newer, "rev": 9, "user_id": UID}
     fake.log.clear()
-    tile(page, "cat").click()
+    disc(page, "cat").click()
     seconds(page, 1)
     run(page)
-    check("a newer row: the page says to reload", "This page is older than your data. Reload." in says(page), says(page))
+    check("a newer row: the page says to reload", "This page is older than your data. Reload." in says(page) and bars(page).count() == 1, says(page))
     check("and it is left untouched", writes(fake) == [] and row(fake) == newer, writes(fake))
-    check("while ticks are still saved here", on(tile(page, "cat")))
+    check("while ticks are still saved here", on(disc(page, "cat")))
 
     del fake.rows["trak_state"]
     fake.holds = ["study"]            # the tables are gone: every request for them is a 404
@@ -190,7 +186,7 @@ def trouble(browser, http: str) -> None:
     page.get_by_role("button", name="Sign out").click()
     page.wait_for_selector("text=Sign in to")
     page.click('nav a[href="#/today"]')
-    check("signed out, the ticks stay and the line says so", on(tile(page, "cat")) and "Your ticks: on this device only" in says(page), says(page))
+    check("signed out, the ticks stay and the line says so", on(disc(page, "cat")) and "Your ticks: on this device only" in says(page), says(page))
     check("only refused requests reach the console", all("Failed to load resource" in e for e in errs), errs)
 
 
@@ -208,11 +204,11 @@ def fit(browser, http: str) -> None:
         check(f"{tag}: Setup says what signing in does", "Your ticks stay in step. Reads Study and Helth, and never changes them." in page.inner_text("#cloud"), page.inner_text("#cloud"))
         page.click('nav a[href="#/today"]')
         fake.end()
-        tile(page, "reading").click()
+        disc(page, "reading").click()
         seconds(page, 8)
         run(page)
         layout(page, f"{tag}, sign-in ended")
-        red = page.evaluate("[...document.querySelectorAll('#unread li')].map(e => e.getBoundingClientRect().bottom)")
+        red = page.evaluate("[...document.querySelectorAll('#lines > li')].map(e => e.getBoundingClientRect().bottom)")
         check(f"{tag}: the warning and its button stand on the first screen", red and max(red) < size[1], red)
         if SHOTS:
             page.screenshot(path=SHOTS / f"expired-{scheme}-{size[0]}.png", full_page=True)

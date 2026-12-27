@@ -24,24 +24,72 @@ def check(name: str, ok: object, got: object = "") -> None:
     print(("ok   " if ok else "FAIL ") + name + ("" if ok else f"  got {got!r}"))
 
 
+# What must hold on every screen at every size. Each list names what breaks its rule.
+# Text is measured from the top of its tallest letter to the foot of its lowest one, and only where it is drawn: a line box is taller.
+LAYOUT = r"""async () => {
+  await document.fonts.ready;
+  const bad = { small: [], cut: [], over: [], out: [], print: [], scroll: [] }, stage = document.querySelector('#stage').getBoundingClientRect();
+  const finger = stage.width <= 640 || matchMedia('(pointer: coarse)').matches, name = e => (e.ariaLabel || e.textContent).trim().slice(0, 40);
+  const shown = e => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !e.closest('.on') && !getComputedStyle(e).clipPath.includes('50%');
+  const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+  const texts = [], pen = new OffscreenCanvas(1, 1).getContext('2d'), walk = document.createTreeWalker(document.querySelector('#page'), NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const t = walk.currentNode, e = t.parentElement, words = t.textContent;
+    if (!words.trim() || !shown(e)) continue;
+    const r = document.createRange(), css = getComputedStyle(e), box = e.getBoundingClientRect(), hides = css.overflow === 'hidden';
+    r.selectNodeContents(t); pen.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+    const ink = pen.measureText(words), up = ink.fontBoundingBoxAscent - ink.actualBoundingBoxAscent, down = ink.fontBoundingBoxAscent + ink.actualBoundingBoxDescent;
+    const lines = [...r.getClientRects()].filter(b => b.width).map(b => ({ left: b.left, right: hides ? Math.min(b.right, box.right) : b.right, top: b.top + up, bottom: b.top + down })).filter(b => !hides || b.top < box.bottom - 1);
+    for (const b of lines) texts.push([b, words.trim().slice(0, 40), e]);
+    if (parseFloat(css.fontSize) < 15) bad.print.push(name(e));
+    if (e.matches('.off b') && words.length <= 30 && new Set([...r.getClientRects()].map(b => b.top)).size > 3) bad.cut.push(words);   // a disc shows three lines
+    // A word of up to 12 letters always has room, so it never breaks inside.
+    for (const w of words.matchAll(/[^\s-]+/g)) {
+      if (w[0].length > 12) continue;
+      r.setStart(t, w.index); r.setEnd(t, w.index + w[0].length);
+      if (new Set([...r.getClientRects()].map(b => b.top)).size > 1) bad.cut.push('broken in two: ' + w[0]);
+    }
+  }
+  texts.forEach(([a, x, p], i) => texts.slice(i + 1).forEach(([b, y, q]) => { if (p !== q && hit(a, b)) bad.over.push(x + ' / ' + y); }));
+  const controls = [...document.querySelectorAll('#page :is(button, a, input, .btn)')].filter(shown).map(e => {
+    const b = e.getBoundingClientRect(), shadow = e.matches('.btn') ? 5 : 0; return [{ left: b.left, top: b.top, right: b.right + shadow, bottom: b.bottom + shadow, side: Math.min(b.width, b.height) }, e]; });
+  controls.forEach(([a, e], i) => {
+    for (const [b, x, p] of texts) if (!e.contains(p) && hit(a, b)) bad.over.push(x + ' / ' + name(e));
+    for (const [b, f] of controls.slice(i + 1)) if (hit(a, b)) bad.over.push(name(e) + ' / ' + name(f));
+    if (a.side < (e.matches('.dots .dot') && !finger ? 26 : 43.9)) bad.small.push(name(e) + ' ' + a.side);
+    if (e.matches('.btn') && e.scrollWidth > e.clientWidth + 1) bad.cut.push(name(e));
+    if (a.right > stage.right + 1 || a.left < stage.left - 1) bad.out.push(name(e));
+    const f = e.closest('.form')?.getBoundingClientRect();
+    if (f && (a.right > f.right - 8 || a.left < f.left + 8)) bad.out.push('of its form: ' + name(e));
+  });
+  for (const [b, x] of texts) if (b.right > stage.right + 1 || b.left < stage.left - 1) bad.out.push(x);
+  for (const d of document.querySelectorAll('.disc')) {
+    const c = d.querySelector('.off').getBoundingClientRect(), r = c.width / 2;
+    for (const [b, x, p] of texts) if (d.contains(p) && [[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]].some(([px, py]) => Math.hypot(px - c.left - r, py - c.top - r) > r)) bad.cut.push('by its disc: ' + x);
+  }
+  for (const e of document.querySelectorAll('#toast .btn')) if (e.checkVisibility() && Math.min(e.offsetWidth, e.offsetHeight) < 44) bad.small.push(name(e));
+  for (const e of document.querySelectorAll('body *')) if (/auto|scroll/.test(getComputedStyle(e).overflow)) bad.scroll.push(e.id || e.className);
+  if (document.documentElement.scrollWidth > innerWidth) bad.out.push('the page scrolls sideways');
+  return Object.fromEntries(Object.entries(bad).map(([k, v]) => [k, [...new Set(v)].slice(0, 5)]));
+}"""
+RULES = {"small": "every target is 44 px, and a dot under a mouse 26", "cut": "no text is cut", "over": "nothing overlaps",
+         "out": "nothing leaves the page or its form", "print": "no text under 15 px", "scroll": "no box scrolls inside the page"}
+
+
 def layout(page, tag: str) -> None:
-    """What must hold on every screen at every size: big targets, nothing cut, nothing on top of anything else."""
-    small = page.evaluate("""[...document.querySelectorAll('button, a, input')].filter(e => e.offsetParent || e.closest('#toast'))
-        .map(e => [e.textContent.trim().slice(0, 20), e.getBoundingClientRect()]).filter(([, r]) => r.width && (r.width < 43.5 || r.height < 43.5)).map(([t, r]) => [t, r.width, r.height])""")
-    check(f"{tag}: every target is 44 px", small == [], small)
-    wide = page.evaluate("document.documentElement.scrollWidth")
-    check(f"{tag}: no sideways scroll", wide <= page.viewport_size['width'], wide)
-    cut = page.evaluate("""[...document.querySelectorAll('.face > *, .tape, .plate, .tool')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => e.textContent)""")
-    check(f"{tag}: no text is cut", cut == [], cut)
-    # Text by its range, not its box: squeezed text runs out of its box and over its neighbour.
-    over = page.evaluate("""() => {
-        const text = e => { const r = document.createRange(); r.selectNodeContents(e); const t = r.getBoundingClientRect();
-          if (getComputedStyle(e).overflow !== 'hidden') return t;
-          const box = e.getBoundingClientRect(); return { left: t.left, right: t.right, top: t.top, bottom: Math.min(t.bottom, box.bottom) }; };   // lines cut off are not drawn
-        const all = [...document.querySelectorAll('main :is(.slot, .tape, .tool, .plate, h2, .names span, input:not(.pick input))')].filter(e => e.offsetParent)
-          .map(e => [e.ariaLabel || e.textContent, e.matches('.slot, .tape, .tool, input') ? e.getBoundingClientRect() : text(e)]);
-        return all.flatMap(([n, a], i) => all.slice(i + 1).filter(([, b]) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map(([m]) => n + ' / ' + m)); }""")
-    check(f"{tag}: nothing overlaps", over == [], over[:4])
+    bad = page.evaluate(LAYOUT)
+    for key, rule in RULES.items():
+        check(f"{tag}: {rule}", bad[key] == [], bad[key])
+
+
+def sweep(page, tag: str, sizes) -> None:
+    """The same rules on one page at many sizes: one line for all of them."""
+    bad = []
+    for w, h in sizes:
+        page.set_viewport_size({"width": w, "height": h})
+        page.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+        bad += [f"{w}x{h}, {key}: {x}" for key, found in page.evaluate(LAYOUT).items() for x in found]
+    check(f"{tag}: every rule holds at {len(sizes)} sizes", bad == [], bad[:5])
 
 
 def run_parts(parts: dict) -> None:

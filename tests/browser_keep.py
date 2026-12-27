@@ -7,8 +7,9 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 
-from browser_today import DAILY, habit, on, open_page, slot, tile
+from browser_today import DAILY, disc, dot, enter, focused, habit, on, open_page
 from common import ROOT, SHOTS, check, layout, run_parts
 
 TWO = [habit("reading", "Reading", DAILY), habit("cat", "CAT, prep", DAILY)]
@@ -55,11 +56,11 @@ def files(browser, http: str) -> None:
     other.get_by_role("button", name="Add them").click()
     a, b = data(page), data(other)
     check("an empty profile then holds the same data", a == b, (a, b))
-    check("the page says so, and draws it", "2 habits and 3 ticks added" in other.inner_text("#toast") and on(slot(other, "reading", "2026-12-23")), other.inner_text("#toast"))
+    check("the page says so, and draws it", "2 habits and 3 ticks added" in other.inner_text("#toast") and on(dot(other, "reading", "2026-12-23")), other.inner_text("#toast"))
     check("the second time it adds nothing", "Nothing new" in load(other, backup) and other.get_by_role("button", name="Add them").is_hidden(), other.inner_text("#found"))
 
     other.click('nav a[href="#/today"]')
-    slot(other, "reading", "2026-12-23").click()
+    dot(other, "reading", "2026-12-23").click()
     setup(other)
     check("a newer answer here is not undone by an old file", "Nothing new" in load(other, backup), other.inner_text("#found"))
     before = data(other)
@@ -81,10 +82,10 @@ def damaged(browser, http: str) -> None:
     setup(page)
     name, text = saved(page, "Save the damaged copy")
     check("the damaged copy can be taken out whole", text == '{"v":1,"hab' and name == "trak-damaged-2026-12-26.txt", (name, text))
-    page.get_by_role("button", name="Remove the damaged copy").click()
-    check("removed: the banner goes", page.locator("#banner").is_hidden() and page.locator("#damaged li").count() == 0)
-    page.get_by_role("button", name="Undo").click()
-    check("Undo puts the copy back", page.locator("#banner").is_visible() and page.locator("#damaged li").count() == 1)
+    here = enter(page.get_by_role("button", name="Remove the damaged copy"))
+    check("removed: the banner goes, and the focus moves on", page.locator("#banner").is_hidden() and page.locator("#damaged li").count() == 0 and here == "load-file", here)
+    here = enter(page.locator("#undo"))
+    check("Undo puts the copy back, and the focus with it", page.locator("#banner").is_visible() and page.locator("#damaged li").count() == 1 and here == "Save the damaged copy", here)
 
     for says, asked, words in ((False, False, "did not agree"), (False, True, "keeps this data")):
         page.add_init_script(f"navigator.storage.persisted = async () => {str(says).lower()}; navigator.storage.persist = async () => {str(asked).lower()};")
@@ -93,7 +94,7 @@ def damaged(browser, http: str) -> None:
         page.get_by_role("button", name="Ask it to keep the data").click()
         page.get_by_text(words).wait_for()
         check(f"its answer is shown: {words}", words in page.inner_text("#keep"), page.inner_text("#keep"))
-    check("once it agreed there is nothing left to ask", page.get_by_role("button", name="Ask it to keep the data").is_hidden())
+    check("once it agreed there is nothing left to ask, and the focus moves on", page.get_by_role("button", name="Ask it to keep the data").is_hidden() and focused(page) == "load-file", focused(page))
     check("no console errors", errs == [], errs)
 
 
@@ -102,17 +103,18 @@ def offline(browser, http: str) -> None:
     page.evaluate("navigator.serviceWorker.ready.then(() => true)")
     page.reload()
     page.context.route("https://demo.supabase.co/**", lambda r: r.fulfill(json={"private": 1}, headers={"access-control-allow-origin": "*"}))
-    got = page.evaluate("""async () => { const a = await (await fetch('https://demo.supabase.co/rest/v1/x')).json(); await fetch('PLAN-trak.md');
-        const c = await caches.open('trak-shell-v1'); return [a.private, (await c.keys()).map(r => r.url)]; }""")
+    shelf = re.search(r'CACHE = "(.+?)"', (ROOT / "sw.js").read_text())[1]
+    got = page.evaluate("""async shelf => { const a = await (await fetch('https://demo.supabase.co/rest/v1/x')).json(); await fetch('PLAN-trak.md');
+        const c = await caches.open(shelf); return [a.private, (await c.keys()).map(r => r.url)]; }""", shelf)
     base = http.removesuffix("index.html")
     shell = {base + f for f in ["", "index.html", "manifest.webmanifest", *(str(p.relative_to(ROOT)) for d in ("css", "js") for p in (ROOT / d).iterdir()), *(f"icons/{p.name}" for p in (ROOT / "icons").iterdir())]}
     check("the worker keeps the app's own files and no reply from the cloud", got[0] == 1 and set(got[1]) == shell, set(got[1]) ^ shell)
     page.context.set_offline(True)
     page.reload()
-    check("the page opens with the network off, ticks and all", on(slot(page, "reading", "2026-12-23")))
-    tile(page, "reading").click()
+    check("the page opens with the network off, ticks and all", on(dot(page, "reading", "2026-12-23")))
+    disc(page, "reading").click()
     page.reload()
-    check("a tick made with no network is kept", on(tile(page, "reading")))
+    check("a tick made with no network is kept", on(disc(page, "reading")))
     setup(page)
     check("a backup needs no network", "2026-12-26" in saved(page, "Save a backup")[1])
     page.context.set_offline(False)

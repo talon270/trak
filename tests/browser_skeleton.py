@@ -8,11 +8,20 @@ import pathlib
 
 from common import FILE, SHOTS, check, run_parts
 
-GROUND = {"light": "rgb(235, 229, 214)", "dark": "rgb(26, 25, 22)"}   # --board, from designs.md
+GROUND = {"light": "rgb(242, 241, 236)", "dark": "rgb(9, 9, 9)"}   # --page
+# Which colour is read on which, and the least contrast it may have.
+PAIRS = [("ink", "page", 7), ("dim", "page", 4.5), ("dim", "panel", 4.5), ("onred", "red", 4.5), ("ink", "part", 7), ("red", "page", 3)]
 
 
 def ground(page) -> str:
     return page.evaluate("getComputedStyle(document.body).backgroundColor")
+
+
+def contrast(page, a: str, b: str) -> float:
+    rgb = page.evaluate("""ks => ks.map(k => { const e = document.createElement('i'), c = new OffscreenCanvas(1, 1).getContext('2d'); e.style.color = `var(--${k})`; document.body.append(e);
+        c.fillStyle = getComputedStyle(e).color; e.remove(); c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3); })""", [a, b])
+    light = [sum(w * (v / 255 / 12.92 if v / 255 <= .04045 else ((v / 255 + .055) / 1.055) ** 2.4) for w, v in zip((.2126, .7152, .0722), x)) for x in rgb]
+    return (max(light) + .05) / (min(light) + .05)
 
 
 def open_page(browser, url: str, scheme: str = "light", size: tuple[int, int] = (1920, 1080), **kw):
@@ -41,14 +50,16 @@ def desktop(browser, where: str, url: str) -> None:
         page.wait_for_selector("#today button")
         check(f"{tag}: the tick survives a reload", reading.get_attribute("aria-pressed") == "true")
         check(f"{tag}: the four habits are kept", page.locator("#today button").count() == 4 and page.locator("#start").is_hidden())
-        check(f"{tag}: no sample data is left", "sample" not in page.inner_text("body"), page.inner_text("#reads"))
-        week = page.inner_text("#week")
-        check(f"{tag}: a first day counts what is done, and no day before it", "1 of 1" in week and "starts today" in week and page.locator('#week [data-state="missed"]').count() == 0, week)
-        check(f"{tag}: every edge has a line", all(w in page.inner_text("#reads") for w in ("Study", "Helth", "on this device only")), page.inner_text("#reads"))
-        check(f"{tag}: the week names its days", all(d in page.inner_text("#week") for d in ("Mon", "Wed", "Sun")), page.inner_text("#week")[:60])
-        share = page.evaluate("document.querySelector('main').getBoundingClientRect().width / innerWidth")
+        check(f"{tag}: no sample data is left", "sample" not in page.inner_text("body"), page.inner_text("#status"))
+        first = page.locator('#grids .hist[data-key="reading"]')
+        check(f"{tag}: a first day counts what is done, and no day before it", first.locator(".count").inner_text() == "1 of 1 day" and first.get_attribute("data-note") == "Starts today" and page.locator('#grids [data-s="open"]:not([data-today])').count() == 0, first.inner_text())
+        check(f"{tag}: every edge has a line", all(w in page.inner_text("#status") for w in ("Study", "Helth", "on this device only")), page.inner_text("#status"))
+        check(f"{tag}: the week names its days", first.locator(".letters").text_content() == "MTWTFSS" and all((first.locator(".dot").nth(i).get_attribute("aria-label") or "").startswith(d) for i, d in ((0, "Mon"), (2, "Wed"), (6, "Sun"))), first.locator(".letters").text_content())
+        share = page.evaluate("(b => (Math.max(...b.map(x => x.right)) - Math.min(...b.map(x => x.left))) / innerWidth)([...document.querySelectorAll('.disc, nav, h1')].map(e => e.getBoundingClientRect()))")
         check(f"{tag}: at least 65% of 1920 px", share >= .65, share)
         check(f"{tag}: the right ground colour", ground(page) == GROUND[scheme], ground(page))
+        faint = {f"{a} on {b}": round(r, 2) for a, b, least in PAIRS if (r := contrast(page, a, b)) < least}
+        check(f"{tag}: every colour is readable on its ground", faint == {}, faint)
         check(f"{tag}: no console errors", errs == [], errs)
         check(f"{tag}: no other host is asked", all(h.startswith("127.0.0.1") for h in hosts), hosts)
         if SHOTS and where == "http":
@@ -69,9 +80,9 @@ def phone(browser, http: str) -> None:
         inner = page.evaluate("""[...document.querySelectorAll('body *')]
             .filter(e => /auto|scroll/.test(getComputedStyle(e).overflowX + getComputedStyle(e).overflowY)).map(e => e.id || e.className)""")
         check(f"{view}: no box scrolls inside the page", inner == [], inner)
-        close = page.evaluate("""[...document.querySelectorAll('h2')].filter(h => h.offsetParent).flatMap(h => {
+        close = page.evaluate("""[...document.querySelectorAll('h2, .hist h3')].filter(h => h.offsetHeight > 1).flatMap(h => {
             const top = h.getBoundingClientRect().top;
-            return [...document.querySelectorAll('.slot, .tool, .plate')].filter(e => e.offsetParent && !e.closest('header'))
+            return [...document.querySelectorAll('.disc, .dot, .btn, input, .note')].filter(e => e.offsetParent && !e.closest('header'))
               .map(e => top - e.getBoundingClientRect().bottom).filter(d => d > -10 && d < 16).map(d => [h.textContent, d]); })""")
         check(f"{view}: no heading touches what is above it", close == [], close)
         if SHOTS:
@@ -138,7 +149,7 @@ def offline(browser, http: str) -> None:
     check("opens with the network off", page.locator("#today button").count() > 0)
     page, _, _ = open_page(browser, FILE, reduced_motion="reduce")
     moving = page.evaluate("""[...document.querySelectorAll('body *')]
-        .filter(e => getComputedStyle(e).transitionDuration.split(',').some(d => parseFloat(d) > 0)).map(e => e.className)""")
+        .filter(e => ['', '::before', '::after'].some(part => getComputedStyle(e, part).transitionDuration.split(',').some(d => parseFloat(d) > 0))).map(e => e.className)""")
     check("reduced motion: nothing moves", moving == [], moving)
 
 

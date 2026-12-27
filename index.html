@@ -11,111 +11,105 @@
 <link rel="stylesheet" href="css/trak.css">
 <script src="js/config.js"></script>
 </head>
-<body>
-<header class="shell top">
-  <h1>trak</h1>
-  <p class="plate" id="date"></p>
-  <nav aria-label="Views">
-    <a class="tool" href="#/today">Today</a>
-    <a class="tool" href="#/setup">Setup</a>
-  </nav>
-</header>
-<main class="shell">
-  <p id="banner" role="alert" hidden></p>
+<body class="still">
+<div id="stage"><div class="page" id="page">
+  <header class="top">
+    <h1><b>trak</b> <span id="date"></span></h1>
+    <nav aria-label="Views">
+      <a class="btn" href="#/today">Today</a>
+      <a class="btn" href="#/setup">Setup</a>
+    </nav>
+  </header>
+  <p id="banner" class="slab" role="alert" hidden></p>
 
-  <div id="today-view">
-    <ul id="unread" class="tapes" aria-label="What could not be read or synced"></ul>
-    <div class="line" id="gap" hidden>
-      <p class="plate"></p>
-      <button type="button" class="tool" id="gap-fill">Fill in</button>
-      <button type="button" class="tool" id="gap-none">Nothing to add</button>
-    </div>
-    <div id="offer" hidden>
-      <h2>Start with these</h2>
+  <main id="today-view">
+    <ul id="lines" aria-label="What needs an answer" hidden></ul>
+    <section id="offer" aria-labelledby="h-offer" hidden>
+      <h2 id="h-offer">Your first habits</h2>
+      <p>Leave out what you do not want. You can change all of it later, in Setup.</p>
       <ul id="offers"></ul>
-      <button type="button" class="tool" id="start"></button>
+      <button type="button" class="btn" id="start"></button>
+    </section>
+    <div id="none" hidden>
+      <p>No habits. Add one, or bring one back in Setup.</p>
+      <button type="button" class="btn" id="first">Add a habit</button>
     </div>
-    <p class="plate" id="none" hidden>No habits. Add one, or bring one back, in Setup.</p>
-    <section aria-labelledby="h-today">
-      <div class="line head"><h2 id="h-today">Due today</h2></div>
-      <p class="plate" id="rest" hidden>Nothing is due today.</p>
-      <ul id="today"></ul>
-      <div id="met-box" hidden>
-        <h2>Done this week</h2>
-        <ul id="met" class="tapes"></ul>
-      </div>
-    </section>
-    <section aria-labelledby="h-week">
-      <div class="line head">
-        <h2 id="h-week" aria-live="polite">This week</h2>
-        <button type="button" class="tool" id="week-earlier">Earlier</button>
-        <button type="button" class="tool" id="week-later" hidden>Later</button>
-        <button type="button" class="tool" id="week-now" hidden>Back to this week</button>
-      </div>
-      <ul id="week"></ul>
-    </section>
-    <ul id="reads" class="tapes" aria-label="When each source was last read"></ul>
-  </div>
+    <div class="board" id="board">
+      <section id="today" aria-labelledby="h-today">
+        <h2 id="h-today">Today</h2>
+        <ul class="row" id="discs"></ul>
+      </section>
+      <section id="weeks" aria-label="Five weeks">
+        <p id="span" role="status"></p>
+        <button type="button" class="btn step" id="earlier">Earlier</button>
+        <button type="button" class="btn step" id="later" hidden>Later</button>
+        <ul class="row" id="grids"></ul>
+      </section>
+    </div>
+    <footer class="foot">
+      <ul class="key" id="key" aria-label="What the marks mean"></ul>
+      <ul id="status" aria-label="When each source was last read"></ul>
+    </footer>
+  </main>
 
-  <div id="setup" hidden>
+  <main id="setup" hidden>
     <section aria-labelledby="h-habits">
       <h2 id="h-habits">Habits</h2>
-      <p class="plate" id="load"></p>
-      <ul id="habits"></ul>
-      <button type="button" class="tool" id="add">Add a habit</button>
+      <p id="load"></p>
+      <ol id="habits"></ol>
+      <button type="button" class="btn" id="add" aria-expanded="false">Add a habit</button>
       <div id="new"></div>
       <div id="removed-box" hidden>
         <h2>Removed</h2>
         <ul id="removed"></ul>
       </div>
     </section>
-    <div>
-    <section aria-labelledby="h-cloud">
-      <h2 id="h-cloud">Cloud</h2>
-      <p class="plate" id="cloud-none">No cloud is set up yet. Study and Helth are read from this browser only.</p>
-      <ul id="cloud"></ul>
-    </section>
-    <fieldset>
-      <h2>Look</h2>
-      <div class="line">
-        <button type="button" class="tool" data-theme-choice="light">Light</button>
-        <button type="button" class="tool" data-theme-choice="dark">Dark</button>
-        <button type="button" class="tool" data-theme-choice="system">Same as the device</button>
-      </div>
-    </fieldset>
-    <fieldset>
-      <h2>Reminder</h2>
-      <p class="plate">Your calendar rings every day at this time. It rings even when everything is done.</p>
-      <div class="line">
-        <label class="plate" for="ring-time">Time</label>
-        <input type="time" id="ring-time" value="21:30" required>
-        <a class="tool" id="ring-google" target="_blank" rel="noopener">Add to Google Calendar</a>
-        <button type="button" class="tool" id="ring-file">Calendar file</button>
-      </div>
-    </fieldset>
-    <fieldset id="copies">
-      <h2>Copies</h2>
-      <p class="plate" id="backed-up"></p>
-      <div class="line">
-        <button type="button" class="tool" id="save-backup">Save a backup</button>
-        <label class="tool pick"><input type="file" id="load-file" accept=".json,application/json"><span>Load a backup</span></label>
-        <button type="button" class="tool" id="save-table">Save as a table</button>
-      </div>
-      <div class="line" id="found" role="status" hidden>
-        <p class="plate note"></p>
-        <button type="button" class="tool" id="found-add">Add them</button>
-        <button type="button" class="tool" id="found-close">Close</button>
-      </div>
-      <ul id="damaged"></ul>
-      <div class="line" id="keep">
-        <p class="plate"></p>
-        <button type="button" class="tool" id="keep-ask">Ask it to keep the data</button>
-      </div>
-    </fieldset>
+    <div class="side">
+      <section aria-labelledby="h-look">
+        <h2 id="h-look">Look</h2>
+        <div class="line">
+          <button type="button" class="btn" data-theme-choice="light">Light</button>
+          <button type="button" class="btn" data-theme-choice="dark">Dark</button>
+          <button type="button" class="btn" data-theme-choice="system">Same as the device</button>
+        </div>
+      </section>
+      <section aria-labelledby="h-ring">
+        <h2 id="h-ring">Reminder</h2>
+        <p>Your calendar rings every day at this time, even when everything is done.</p>
+        <div class="line">
+          <input type="time" id="ring-time" value="21:30" required aria-label="Time">
+          <a class="btn" id="ring-google" target="_blank" rel="noopener">Add to Google Calendar</a>
+          <button type="button" class="btn" id="ring-file">Calendar file</button>
+        </div>
+      </section>
+      <section aria-labelledby="h-copies" id="copies">
+        <h2 id="h-copies">Copies</h2>
+        <p id="backed-up"></p>
+        <div class="line">
+          <button type="button" class="btn" id="save-backup">Save a backup</button>
+          <label class="btn pick"><input type="file" id="load-file" accept=".json,application/json"><span>Load a backup</span></label>
+          <button type="button" class="btn" id="save-table">Save as a table</button>
+        </div>
+        <div class="slab line" id="found" role="status" hidden>
+          <p></p>
+          <button type="button" class="btn" id="found-add">Add them</button>
+          <button type="button" class="btn" id="found-close">Close</button>
+        </div>
+        <ul id="damaged"></ul>
+        <div class="line" id="keep">
+          <p></p>
+          <button type="button" class="btn" id="keep-ask">Ask it to keep the data</button>
+        </div>
+      </section>
+      <section aria-labelledby="h-cloud">
+        <h2 id="h-cloud">Cloud</h2>
+        <p id="cloud-none">No cloud is set up yet. Study and Helth are read from this browser only.</p>
+        <ul id="cloud"></ul>
+      </section>
     </div>
-  </div>
-</main>
-<div role="status"><div id="toast" hidden><span></span><button type="button" class="tool" id="undo">Undo</button></div></div>
+  </main>
+</div></div>
+<div role="status"><div id="toast" hidden><span></span><button type="button" class="btn" id="undo">Undo</button></div></div>
 <script src="js/days.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/store.js"></script>
